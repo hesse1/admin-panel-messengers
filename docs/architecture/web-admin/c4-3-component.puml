@@ -1,0 +1,41 @@
+@startuml C4_Component_WebAdmin
+!include <C4/C4_Component>
+
+title Компоненты веб-админки переписки
+
+LAYOUT_TOP_DOWN()
+LAYOUT_WITH_LEGEND()
+
+Person(owner, "Владелец бота", "Просматривает диалоги и сообщения")
+
+Container(getDialogs, "get-dialogs", "Supabase Edge Function, Deno, TypeScript", "Отдаёт список диалогов и превью последних сообщений")
+Container(getMessages, "get-messages", "Supabase Edge Function, Deno, TypeScript", "Отдаёт страницу общей ленты или выбранного диалога")
+System_Ext(dogImages, "Хост изображений", "Отдаёт фото по URL из сохранённого ответа на /dog")
+
+Container_Boundary(adminWeb, "Веб-админка (React SPA)") {
+  Component(app, "App", "Компонент React, TypeScript", "Хранит выбранный чат и номер страницы. При смене чата сбрасывает страницу на первую.")
+  Component(dialogList, "Список диалогов", "React JSX в App.tsx", "Показывает «Все диалоги», выбранный чат, имя, username и превью с временем.")
+  Component(thread, "Переписка и пагинация", "React JSX в App.tsx", "Показывает до пяти сообщений, текущую страницу и кнопки «Новее» и «Старее».")
+  Component(notice, "Notice", "Компонент React, TypeScript", "Показывает загрузку, пустую выдачу или ошибку. При ошибке предлагает повторить запрос.")
+  Component(messageContent, "MessageBubble и MessageContent", "Компоненты React, TypeScript", "Различают сообщения пользователя и бота. Показывают автора, время, текст и имя диалога в общей ленте.")
+  Component(photo, "MessagePhoto", "Компонент React, HTML img", "Отображает фото из записи [фото] и сообщает об ошибке загрузки.")
+  Component(theme, "Настройка темы", "React useState, Web Storage API", "Переключатель в App сохраняет тему в localStorage. index.html восстанавливает её при открытии.")
+  Component(requestState, "useApiRequest", "Хук React, TypeScript", "Два экземпляра хранят состояния и текущие результаты запросов. Хук отменяет устаревший запрос и поддерживает повтор.")
+  Component(apiClient, "admin-api.ts", "Модуль TypeScript, Fetch API", "Формирует запросы по VITE_API_BASE_URL, читает JSON и сохраняет код и статус ошибок.")
+}
+
+Rel(owner, app, "Открывает переписку", "Браузер")
+Rel(app, dialogList, "Передаёт диалоги и обрабатывает выбор чата")
+Rel(app, thread, "Передаёт сообщения и обработчики смены страницы")
+Rel(app, theme, "Показывает переключатель темы")
+Rel(app, requestState, "Запускает загрузку диалогов и страницы с параметрами chatId и page")
+Rel(dialogList, notice, "Показывает состояние загрузки диалогов")
+Rel(thread, notice, "Показывает состояние загрузки сообщений")
+Rel(thread, messageContent, "Отображает сообщения в порядке выдачи API")
+Rel(messageContent, photo, "Передаёт URL распознанного фото")
+Rel(photo, dogImages, "Загружает фото", "HTTP(S)")
+Rel(requestState, apiClient, "Вызывает getDialogs и getMessages, передаёт AbortSignal")
+Rel(apiClient, getDialogs, "Читает список диалогов", "GET /get-dialogs")
+Rel(apiClient, getMessages, "Читает страницу сообщений", "GET /get-messages")
+
+@enduml
