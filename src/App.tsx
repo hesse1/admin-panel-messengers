@@ -127,7 +127,7 @@ function App() {
       <header className="top-bar">
         <div className="top-bar-inner">
           <span className="app-mark" aria-hidden="true"><span className="chat-icon" /></span>
-          <h1>Переписка</h1>
+          <h1>Админ-панель</h1>
           <button
             className="theme-toggle"
             type="button"
@@ -226,19 +226,21 @@ function App() {
               <button
                 className="action"
                 type="button"
+                aria-label="Назад"
                 disabled={page <= 1}
                 onClick={() => setPage(page - 1)}
               >
-                Новее
+                &lt;
               </button>
               <span className="page-count">Страница {pagination.page} из {pagination.totalPages}</span>
               <button
                 className="action"
                 type="button"
+                aria-label="Вперёд"
                 disabled={page >= pagination.totalPages}
                 onClick={() => setPage(page + 1)}
               >
-                Старее
+                &gt;
               </button>
             </nav>
           )}
