@@ -15,7 +15,7 @@ System_Ext(dogImages, "Хост изображений", "Отдаёт фото 
 Container_Boundary(adminWeb, "Веб-админка (React SPA)") {
   Component(app, "App", "Компонент React, TypeScript", "Хранит выбранный чат и номер страницы. При смене чата сбрасывает страницу на первую.")
   Component(dialogList, "Список диалогов", "React JSX в App.tsx", "Показывает «Все диалоги», выбранный чат, имя, username и превью с временем.")
-  Component(thread, "Переписка и пагинация", "React JSX в App.tsx", "Показывает до пяти сообщений, текущую страницу и кнопки «Новее» и «Старее».")
+  Component(thread, "Переписка и пагинация", "React JSX в App.tsx", "Показывает до пяти сообщений, текущую страницу и кнопки «<» и «>».")
   Component(notice, "Notice", "Компонент React, TypeScript", "Показывает загрузку, пустую выдачу или ошибку. При ошибке предлагает повторить запрос.")
   Component(messageContent, "MessageBubble и MessageContent", "Компоненты React, TypeScript", "Различают сообщения пользователя и бота. Показывают автора, время, текст и имя диалога в общей ленте.")
   Component(photo, "MessagePhoto", "Компонент React, HTML img", "Отображает фото из записи [фото] и сообщает об ошибке загрузки.")
