@@ -61,10 +61,10 @@ function MessagePhoto({ src }: { src: string }) {
   );
 }
 
-function MessageContent({ text }: { text: string }) {
-  const photo = text
-    .trim()
-    .match(/^\[фото\]\s+(https?\\?:\/\/\S+)(?:\s+([\s\S]+))?$/i);
+function MessageContent({ text, isAssistant }: { text: string; isAssistant: boolean }) {
+  const photo = isAssistant
+    ? text.trim().match(/^\[фото\]\s+(https?\\?:\/\/\S+)(?:\s+([\s\S]+))?$/i)
+    : null;
 
   if (!photo) {
     return <p className="message-text">{text}</p>;
@@ -103,7 +103,7 @@ function MessageBubble({
             {dateTime.format(new Date(message.sentAt))}
           </time>
         </div>
-        <MessageContent text={message.text} />
+        <MessageContent text={message.text} isAssistant={isAssistant} />
       </div>
     </li>
   );
