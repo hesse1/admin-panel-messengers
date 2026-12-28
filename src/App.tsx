@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { getDialogs, getMessages, type Message } from './api/admin-api';
+import { getDialogs, getMessages, type Dialog, type Message } from './api/admin-api';
 import { useApiRequest } from './use-api-request';
 import './App.css';
 
@@ -11,6 +11,25 @@ const dateTime = new Intl.DateTimeFormat('ru-RU', {
   hour: '2-digit',
   minute: '2-digit',
 });
+
+function getDialogLabels(dialogs: Dialog[]): Map<string, string> {
+  const labelsById = new Map<string, string>();
+  const labelCounts = new Map<string, number>();
+
+  for (const { chatId, name, username } of dialogs) {
+    const label = username ? `${name} @${username}` : name;
+    labelsById.set(chatId, label);
+    labelCounts.set(label, (labelCounts.get(label) ?? 0) + 1);
+  }
+
+  for (const [chatId, label] of labelsById) {
+    if ((labelCounts.get(label) ?? 0) > 1) {
+      labelsById.set(chatId, `${label} (чат ${chatId})`);
+    }
+  }
+
+  return labelsById;
+}
 
 function Avatar({ name }: { name?: string }) {
   return (
@@ -83,16 +102,16 @@ function MessageContent({ text, isAssistant }: { text: string; isAssistant: bool
 
 function MessageBubble({
   message,
-  dialogName,
+  dialogLabel,
 }: {
   message: Message;
-  dialogName?: string;
+  dialogLabel?: string;
 }) {
   const isAssistant = message.role === 'assistant';
 
   return (
     <li className={isAssistant ? 'message message-assistant' : 'message'}>
-      {dialogName && <div className="message-dialog">{dialogName}</div>}
+      {dialogLabel && <div className="message-dialog">{dialogLabel}</div>}
       <div className="bubble">
         <div className="message-meta">
           <span className="message-author">
@@ -127,6 +146,7 @@ function App() {
   const dialogs =
     dialogsResult.status === 'ready' ? dialogsResult.data.dialogs : [];
   const dialogsById = new Map(dialogs.map((dialog) => [dialog.chatId, dialog]));
+  const dialogLabels = getDialogLabels(dialogs);
   const selected = chatId === undefined ? undefined : dialogsById.get(chatId);
   const title =
     chatId === undefined
@@ -267,10 +287,9 @@ function App() {
                     <MessageBubble
                       key={`${message.chatId}:${message.telegramMessageId}`}
                       message={message}
-                      dialogName={
+                      dialogLabel={
                         chatId === undefined
-                          ? (dialogsById.get(message.chatId)?.name ??
-                            `Чат ${message.chatId}`)
+                          ? (dialogLabels.get(message.chatId) ?? `Чат ${message.chatId}`)
                           : undefined
                       }
                     />
