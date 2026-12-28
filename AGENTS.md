@@ -15,6 +15,11 @@ React, TypeScript, Vite и npm. Production-размещение — Render Stati
 
 [Контракт API бэкенда](https://github.com/hesse1/supabase-bot-project/blob/week4/docs/api/admin-api.md)
 
+## Отображение сообщений
+
+- Распознавай маркер `[фото]` только в сообщениях с ролью `assistant`. Для роли `user` выводи исходный текст.
+- В общей ленте показывай имя диалога и `@username`, если он есть. При совпадении полной подписи добавляй `chatId` ко всем совпавшим подписям.
+
 ## Запуск и проверка
 
 ```bash
