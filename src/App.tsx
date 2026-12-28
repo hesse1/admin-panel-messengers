@@ -1,41 +1,52 @@
-import { useCallback, useState } from 'react'
-import { getDialogs, getMessages, type Message } from './api/admin-api'
-import { useApiRequest } from './use-api-request'
-import './App.css'
+import { useCallback, useState } from 'react';
+import { getDialogs, getMessages, type Message } from './api/admin-api';
+import { useApiRequest } from './use-api-request';
+import './App.css';
 
-const allDialogsLabel = 'Все диалоги'
-const loadError = 'Не удалось загрузить данные, попробуйте позже'
+const allDialogsLabel = 'Все диалоги';
+const loadError = 'Не удалось загрузить данные, попробуйте позже';
 const dateTime = new Intl.DateTimeFormat('ru-RU', {
   day: 'numeric',
   month: 'short',
   hour: '2-digit',
   minute: '2-digit',
-})
+});
 
 function Avatar({ name }: { name?: string }) {
   return (
     <span className={name ? 'avatar' : 'avatar avatar-all'} aria-hidden="true">
-      {name
-        ? name.trim().split(/\s+/).slice(0, 2).map((word) => Array.from(word)[0]).join('')
-        : <span className="chat-icon" />}
+      {name ? (
+        name
+          .trim()
+          .split(/\s+/)
+          .slice(0, 2)
+          .map((word) => Array.from(word)[0])
+          .join('')
+      ) : (
+        <span className="chat-icon" />
+      )}
     </span>
-  )
+  );
 }
 
 function Notice({ text, retry }: { text: string; retry?: () => void }) {
   return (
     <div className="notice">
       <p role={retry ? 'alert' : 'status'}>{text}</p>
-      {retry && <button className="action" type="button" onClick={retry}>Повторить</button>}
+      {retry && (
+        <button className="action" type="button" onClick={retry}>
+          Повторить
+        </button>
+      )}
     </div>
-  )
+  );
 }
 
 function MessagePhoto({ src }: { src: string }) {
-  const [failed, setFailed] = useState(false)
+  const [failed, setFailed] = useState(false);
 
   if (failed) {
-    return <p className="message-photo-error">Не удалось загрузить фото</p>
+    return <p className="message-photo-error">Не удалось загрузить фото</p>;
   }
 
   return (
@@ -47,29 +58,37 @@ function MessagePhoto({ src }: { src: string }) {
       referrerPolicy="no-referrer"
       onError={() => setFailed(true)}
     />
-  )
+  );
 }
 
 function MessageContent({ text }: { text: string }) {
-  const photo = text.trim().match(/^\[фото\]\s+(https?\\?:\/\/\S+)(?:\s+([\s\S]+))?$/i)
+  const photo = text
+    .trim()
+    .match(/^\[фото\]\s+(https?\\?:\/\/\S+)(?:\s+([\s\S]+))?$/i);
 
   if (!photo) {
-    return <p className="message-text">{text}</p>
+    return <p className="message-text">{text}</p>;
   }
 
-  const [, url, caption] = photo
-  const src = url.replace('\\:', ':')
+  const [, url, caption] = photo;
+  const src = url.replace('\\:', ':');
 
   return (
     <>
       <MessagePhoto key={src} src={src} />
       {caption && <p className="message-text message-caption">{caption}</p>}
     </>
-  )
+  );
 }
 
-function MessageBubble({ message, dialogName }: { message: Message; dialogName?: string }) {
-  const isAssistant = message.role === 'assistant'
+function MessageBubble({
+  message,
+  dialogName,
+}: {
+  message: Message;
+  dialogName?: string;
+}) {
+  const isAssistant = message.role === 'assistant';
 
   return (
     <li className={isAssistant ? 'message message-assistant' : 'message'}>
@@ -80,53 +99,68 @@ function MessageBubble({ message, dialogName }: { message: Message; dialogName?:
             <strong>{message.author.name}</strong>
             {message.author.username && <span>@{message.author.username}</span>}
           </span>
-          <time dateTime={message.sentAt}>{dateTime.format(new Date(message.sentAt))}</time>
+          <time dateTime={message.sentAt}>
+            {dateTime.format(new Date(message.sentAt))}
+          </time>
         </div>
         <MessageContent text={message.text} />
       </div>
     </li>
-  )
+  );
 }
 
 function App() {
-  const [isDark, setIsDark] = useState(() => document.documentElement.dataset.theme === 'dark')
-  const [chatId, setChatId] = useState<string>()
-  const [page, setPage] = useState(1)
-  const { result: dialogsResult, retry: retryDialogs } = useApiRequest(getDialogs)
+  const [isDark, setIsDark] = useState(
+    () => document.documentElement.dataset.theme === 'dark',
+  );
+  const [chatId, setChatId] = useState<string>();
+  const [page, setPage] = useState(1);
+  const { result: dialogsResult, retry: retryDialogs } =
+    useApiRequest(getDialogs);
   const loadMessages = useCallback(
     (signal: AbortSignal) => getMessages({ chatId, page, signal }),
     [chatId, page],
-  )
-  const { result: messagesResult, retry: retryMessages } = useApiRequest(loadMessages)
+  );
+  const { result: messagesResult, retry: retryMessages } =
+    useApiRequest(loadMessages);
 
-  const dialogs = dialogsResult.status === 'ready' ? dialogsResult.data.dialogs : []
-  const dialogsById = new Map(dialogs.map((dialog) => [dialog.chatId, dialog]))
-  const selected = chatId === undefined ? undefined : dialogsById.get(chatId)
-  const title = chatId === undefined ? allDialogsLabel : selected?.name ?? `Чат ${chatId}`
-  const pagination = messagesResult.status === 'ready' ? messagesResult.data.pagination : undefined
+  const dialogs =
+    dialogsResult.status === 'ready' ? dialogsResult.data.dialogs : [];
+  const dialogsById = new Map(dialogs.map((dialog) => [dialog.chatId, dialog]));
+  const selected = chatId === undefined ? undefined : dialogsById.get(chatId);
+  const title =
+    chatId === undefined
+      ? allDialogsLabel
+      : (selected?.name ?? `Чат ${chatId}`);
+  const pagination =
+    messagesResult.status === 'ready'
+      ? messagesResult.data.pagination
+      : undefined;
 
   function toggleTheme() {
-    const nextTheme = isDark ? 'light' : 'dark'
-    document.documentElement.dataset.theme = nextTheme
-    setIsDark(!isDark)
+    const nextTheme = isDark ? 'light' : 'dark';
+    document.documentElement.dataset.theme = nextTheme;
+    setIsDark(!isDark);
 
     try {
-      localStorage.setItem('theme', nextTheme)
+      localStorage.setItem('theme', nextTheme);
     } catch {
       // The theme still applies for the current page.
     }
   }
 
   function selectDialog(nextChatId?: string) {
-    setChatId(nextChatId)
-    setPage(1)
+    setChatId(nextChatId);
+    setPage(1);
   }
 
   return (
     <>
       <header className="top-bar">
         <div className="top-bar-inner">
-          <span className="app-mark" aria-hidden="true"><span className="chat-icon" /></span>
+          <span className="app-mark" aria-hidden="true">
+            <span className="chat-icon" />
+          </span>
           <h1>Админ-панель</h1>
           <button
             className="theme-toggle"
@@ -146,7 +180,10 @@ function App() {
           <header className="sidebar-heading">
             <h2 id="dialogs-title">Диалоги</h2>
           </header>
-          <div className="dialog-list-wrap" aria-busy={dialogsResult.status === 'loading'}>
+          <div
+            className="dialog-list-wrap"
+            aria-busy={dialogsResult.status === 'loading'}
+          >
             <ul className="dialog-list">
               <li>
                 <button
@@ -175,15 +212,25 @@ function App() {
                           {dateTime.format(new Date(dialog.lastMessage.sentAt))}
                         </time>
                       </span>
-                      {dialog.username && <span className="dialog-username">@{dialog.username}</span>}
-                      <span className="dialog-preview">{dialog.lastMessage.preview}</span>
+                      {dialog.username && (
+                        <span className="dialog-username">
+                          @{dialog.username}
+                        </span>
+                      )}
+                      <span className="dialog-preview">
+                        {dialog.lastMessage.preview}
+                      </span>
                     </span>
                   </button>
                 </li>
               ))}
             </ul>
-            {dialogsResult.status === 'loading' && <Notice text="Загрузка диалогов…" />}
-            {dialogsResult.status === 'error' && <Notice text={loadError} retry={retryDialogs} />}
+            {dialogsResult.status === 'loading' && (
+              <Notice text="Загрузка диалогов…" />
+            )}
+            {dialogsResult.status === 'error' && (
+              <Notice text={loadError} retry={retryDialogs} />
+            )}
             {dialogsResult.status === 'ready' && dialogs.length === 0 && (
               <Notice text="Диалогов пока нет" />
             )}
@@ -195,15 +242,24 @@ function App() {
             <Avatar name={chatId === undefined ? undefined : title} />
             <div className="thread-identity">
               <h2 id="thread-title">{title}</h2>
-              {selected?.username && <span className="thread-username">@{selected.username}</span>}
+              {selected?.username && (
+                <span className="thread-username">@{selected.username}</span>
+              )}
             </div>
           </header>
 
-          <div className="thread-body" aria-busy={messagesResult.status === 'loading'}>
-            {messagesResult.status === 'loading' && <Notice text="Загрузка сообщений…" />}
-            {messagesResult.status === 'error' && <Notice text={loadError} retry={retryMessages} />}
-            {messagesResult.status === 'ready' && (
-              messagesResult.data.messages.length === 0 ? (
+          <div
+            className="thread-body"
+            aria-busy={messagesResult.status === 'loading'}
+          >
+            {messagesResult.status === 'loading' && (
+              <Notice text="Загрузка сообщений…" />
+            )}
+            {messagesResult.status === 'error' && (
+              <Notice text={loadError} retry={retryMessages} />
+            )}
+            {messagesResult.status === 'ready' &&
+              (messagesResult.data.messages.length === 0 ? (
                 <Notice text="Сообщений пока нет" />
               ) : (
                 <ol className="messages" aria-label="Сообщения">
@@ -211,14 +267,16 @@ function App() {
                     <MessageBubble
                       key={`${message.chatId}:${message.telegramMessageId}`}
                       message={message}
-                      dialogName={chatId === undefined
-                        ? dialogsById.get(message.chatId)?.name ?? `Чат ${message.chatId}`
-                        : undefined}
+                      dialogName={
+                        chatId === undefined
+                          ? (dialogsById.get(message.chatId)?.name ??
+                            `Чат ${message.chatId}`)
+                          : undefined
+                      }
                     />
                   ))}
                 </ol>
-              )
-            )}
+              ))}
           </div>
 
           {pagination && pagination.totalPages > 0 && (
@@ -232,7 +290,9 @@ function App() {
               >
                 &lt;
               </button>
-              <span className="page-count">Страница {pagination.page} из {pagination.totalPages}</span>
+              <span className="page-count">
+                Страница {pagination.page} из {pagination.totalPages}
+              </span>
               <button
                 className="action"
                 type="button"
@@ -247,7 +307,7 @@ function App() {
         </section>
       </main>
     </>
-  )
+  );
 }
 
-export default App
+export default App;
